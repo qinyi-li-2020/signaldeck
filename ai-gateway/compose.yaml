@@ -1,0 +1,47 @@
+# Module 3: AI Utility Gateway (Antigravity CLI + Codex CLI behind momology_auth RBAC & strict sandbox)
+# Included by root `../docker-compose.yml`.
+include:
+  - ../compose.infra.yaml
+
+services:
+  ai-gateway:
+    hostname: ai-gateway
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      PORT: ${AI_GATEWAY_PORT:-8085}
+      AUTH_ME_URL: ${AI_AUTH_ME_URL:-http://auth-service:8082/api/v1/auth/me}
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth-service:8082}
+      AI_DB_HOST: postgres
+      AI_DB_PORT: "5432"
+      AI_DB_NAME: ${AI_DB_NAME:-momology_ai}
+      AI_DB_USER: ${AI_DB_USER:-ai_app}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:-ai_dev_password_change_me}
+      AI_AUTH_DIR: /var/lib/ai-auth
+      AI_WORK_ROOT: /tmp/ai-work
+      AI_MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-2}
+      AI_DEFAULT_GEMINI_DAILY_LIMIT: ${AI_DEFAULT_GEMINI_DAILY_LIMIT:-20}
+      AI_DEFAULT_CODEX_DAILY_LIMIT: ${AI_DEFAULT_CODEX_DAILY_LIMIT:-20}
+      AI_BURST_PER_MIN: ${AI_BURST_PER_MIN:-6}
+      AI_REQUEST_TIMEOUT_MS: ${AI_REQUEST_TIMEOUT_MS:-120000}
+      AI_MAX_PROMPT_CHARS: ${AI_MAX_PROMPT_CHARS:-32768}
+    volumes:
+      - ../data/ai-auth:/var/lib/ai-auth
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - ai_net
+      - edge_net

@@ -1,0 +1,69 @@
+# Shared platform infrastructure (included by root docker-compose.yml and individual modules)
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coffee_telemetry}
+      POSTGRES_USER: ${POSTGRES_USER:-coffee}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coffee} -d ${POSTGRES_DB:-coffee_telemetry}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+      - auth_net
+      - markets_net
+      - ai_net
+
+  # Idempotent one-shot bootstrapper creating isolated DBs + least-privilege roles
+  # (momology_auth / auth_app and market_telemetry / markets_app) on existing or fresh volumes.
+  postgres-bootstrap:
+    image: postgres:16-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-coffee}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password_change_me}
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-momology_auth}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_app}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_dev_password_change_me}
+      MARKETS_DB_NAME: ${MARKETS_DB_NAME:-market_telemetry}
+      MARKETS_DB_USER: ${MARKETS_DB_USER:-markets_app}
+      MARKETS_DB_PASSWORD: ${MARKETS_DB_PASSWORD:-markets_dev_password_change_me}
+      AI_DB_NAME: ${AI_DB_NAME:-momology_ai}
+      AI_DB_USER: ${AI_DB_USER:-ai_app}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:-ai_dev_password_change_me}
+    volumes:
+      - ./infra/postgres/bootstrap-dbs.sh:/bootstrap-dbs.sh:ro
+    entrypoint: ["/bin/sh", "/bootstrap-dbs.sh"]
+    networks:
+      - markets_net
+
+networks:
+  # Existing Coffee module network (kept untouched for coffee-telemetry-platform compatibility)
+  internal:
+    driver: bridge
+  # Isolated Auth service network (auth-service <-> postgres ONLY)
+  auth_net:
+    driver: bridge
+  # Segmented Markets module internal network (markets-backend-go <-> postgres <-> future ib-gateway)
+  markets_net:
+    driver: bridge
+  # Isolated AI utility gateway network (ai-gateway <-> postgres ONLY)
+  ai_net:
+    driver: bridge
+  # Edge network connecting Caddy reverse proxy to service HTTP/WS listeners only
+  edge_net:
+    driver: bridge
+
+volumes:
+  postgres_data:

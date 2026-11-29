@@ -1,0 +1,38 @@
+# Environment & Secrets (NEVER commit plaintext or personal encrypted vaults / keys)
+.env
+secrets.env
+secrets.enc.env
+*.enc.env
+*.enc.yaml
+*.enc.yml
+.sops.yaml
+*.agekey
+age.key
+keys.txt
+caddy/auth.d/*.caddy
+caddy/tls.d/*.caddy
+caddy/certs/*.pem
+caddy/certs/*.key
+
+# Persistent runtime data & videos
+data/
+*.mp4
+*.mov
+*.mkv
+*.avi
+
+# Node / pnpm
+node_modules/
+dist/
+
+# Python / Conda / Pytest
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+debug_frames/
+
+# Go build artifacts
+**/backend-go/bin/
+**/backend-go/coverage.out

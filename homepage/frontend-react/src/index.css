@@ -1,0 +1,171 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #f6f4ef;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fbfaf7;
+  --bg-subtle: #efece4;
+  --bg-glass: rgba(246, 244, 239, 0.84);
+  --border-hairline: #e4e0d6;
+  --border-strong: #cfc9bc;
+  --text-primary: #171614;
+  --text-secondary: #5c584f;
+  --text-muted: #8a8478;
+  --grid-dot: rgba(23, 22, 20, 0.055);
+  --accent-markets: #0284c7;
+  --accent-markets-soft: rgba(2, 132, 199, 0.09);
+  --accent-markets-border: rgba(2, 132, 199, 0.26);
+  --accent-up: #059669;
+  --accent-up-soft: rgba(5, 150, 105, 0.12);
+  --accent-down: #e11d48;
+  --accent-down-soft: rgba(225, 29, 72, 0.12);
+  --accent-coffee: #d97706;
+  --accent-coffee-soft: rgba(217, 119, 6, 0.1);
+  --accent-coffee-border: rgba(217, 119, 6, 0.28);
+  --accent-weight: #574534;
+  --shadow-card: 0 10px 28px -14px rgba(28, 25, 20, 0.12);
+}
+
+html.dark {
+  --bg-page: #0a0b0f;
+  --bg-surface: #11131a;
+  --bg-elevated: #171a23;
+  --bg-subtle: #1c202b;
+  --bg-glass: rgba(10, 11, 15, 0.82);
+  --border-hairline: #222632;
+  --border-strong: #32384a;
+  --text-primary: #f2f0ea;
+  --text-secondary: #9ba1b0;
+  --text-muted: #687082;
+  --grid-dot: rgba(255, 255, 255, 0.045);
+  --accent-markets: #38bdf8;
+  --accent-markets-soft: rgba(56, 189, 248, 0.12);
+  --accent-markets-border: rgba(56, 189, 248, 0.28);
+  --accent-up: #34d399;
+  --accent-up-soft: rgba(52, 211, 153, 0.14);
+  --accent-down: #fb7185;
+  --accent-down-soft: rgba(251, 113, 133, 0.14);
+  --accent-coffee: #f59e0b;
+  --accent-coffee-soft: rgba(245, 158, 11, 0.12);
+  --accent-coffee-border: rgba(245, 158, 11, 0.3);
+  --accent-weight: #e7d7c1;
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+}
+
+.font-mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, background-color 220ms ease;
+}
+
+.instrument-card:hover {
+  border-color: var(--border-strong);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--border-hairline);
+}
+.hairline-t {
+  border-top: 1px solid var(--border-hairline);
+}
+.hairline-r {
+  border-right: 1px solid var(--border-hairline);
+}
+.hairline-all {
+  border: 1px solid var(--border-hairline);
+}
+
+.reticle-corner {
+  position: relative;
+}
+.reticle-corner::before,
+.reticle-corner::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  opacity: 0.45;
+  z-index: 2;
+}
+.reticle-corner::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid var(--border-strong);
+  border-left: 1.5px solid var(--border-strong);
+}
+.reticle-corner::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid var(--border-strong);
+  border-right: 1.5px solid var(--border-strong);
+}
+
+@keyframes pulse-ring {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.pulse-dot {
+  animation: pulse-ring 2.2s ease-in-out infinite;
+}
+
+@keyframes momo-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.telemetry-sweep-bar {
+  animation: momo-sweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}

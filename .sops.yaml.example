@@ -1,0 +1,5 @@
+# Copy to `.sops.yaml` (safe to commit to Git) and replace with YOUR public `age1...` key
+# generated via: `age-keygen -o age.key`
+creation_rules:
+  - path_regex: \.enc\.(env|yaml|yml)$
+    age: age1replace_with_your_public_age_key_from_age_keygen

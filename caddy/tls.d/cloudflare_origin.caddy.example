@@ -1,0 +1,4 @@
+# Copy to cloudflare_origin.caddy (git-ignored) after placing your Cloudflare Origin Certificate
+# at caddy/certs/origin.pem and caddy/certs/origin.key (chmod 600).
+#
+# tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key

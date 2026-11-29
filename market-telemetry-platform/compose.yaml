@@ -1,0 +1,54 @@
+# Module 2: Market Telemetry Platform (markets.momology.xyz)
+# Hardened distroless non-root container on segmented edge_net + markets_net networks.
+include:
+  - ../compose.infra.yaml
+
+services:
+  markets-backend-go:
+    build:
+      context: ./backend-go
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PORT: ${MARKETS_BACKEND_PORT:-8081}
+      MARKETS_DB_HOST: postgres
+      MARKETS_DB_PORT: "5432"
+      MARKETS_DB_NAME: ${MARKETS_DB_NAME:-market_telemetry}
+      MARKETS_DB_USER: ${MARKETS_DB_USER:-markets_app}
+      MARKETS_DB_PASSWORD: ${MARKETS_DB_PASSWORD:-markets_dev_password_change_me}
+      MARKETS_ENCRYPTION_KEY: ${MARKETS_ENCRYPTION_KEY:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth-service:8082}
+      AUTH_REQUIRE_MFA_FOR_MARKETS: ${AUTH_REQUIRE_MFA_FOR_MARKETS:-false}
+      MARKETS_ALLOWED_ORIGINS: ${MARKETS_ALLOWED_ORIGINS:-http://localhost:5174,http://localhost:8089,http://127.0.0.1:8089}
+      MARKETS_MAX_WS_CONNS_PER_IP: ${MARKETS_MAX_WS_CONNS_PER_IP:-10}
+      MARKETS_COALESCE_INTERVAL_MS: ${MARKETS_COALESCE_INTERVAL_MS:-75}
+      BINANCE_WS_URL: ${BINANCE_WS_URL:-wss://stream.binance.com:9443/stream}
+      BINANCE_REST_URL: ${BINANCE_REST_URL:-https://api.binance.com}
+      ALPACA_API_KEY: ${ALPACA_API_KEY:-}
+      ALPACA_API_SECRET: ${ALPACA_API_SECRET:-}
+      ALPACA_DATA_FEED: ${ALPACA_DATA_FEED:-iex}
+      ALPACA_WS_URL: ${ALPACA_WS_URL:-wss://stream.data.alpaca.markets/v2/iex}
+      ALPACA_REST_URL: ${ALPACA_REST_URL:-https://data.alpaca.markets}
+      OANDA_API_TOKEN: ${OANDA_API_TOKEN:-}
+      OANDA_ACCOUNT_ID: ${OANDA_ACCOUNT_ID:-}
+      OANDA_ENV: ${OANDA_ENV:-practice}
+    healthcheck:
+      test: ["CMD", "/app/server", "-healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - markets_net
+      - edge_net

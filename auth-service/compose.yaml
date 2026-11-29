@@ -1,0 +1,48 @@
+# Core Shared Platform Service: Momology Unified Identity, SSO, TOTP 2FA & Generic RBAC
+# Hardened distroless nonroot container (UID 65532) solely owning `momology_auth` DB & AUTH_ENCRYPTION_KEY.
+include:
+  - ../compose.infra.yaml
+
+services:
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SITE_NAME: ${SITE_NAME:-Personal Server}
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-localhost}
+      AUTH_TOTP_ISSUER: ${AUTH_TOTP_ISSUER:-}
+      PORT: ${AUTH_SERVICE_PORT:-8082}
+      AUTH_DB_HOST: postgres
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-momology_auth}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_app}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_dev_password_change_me}
+      AUTH_ADMIN_USERNAME: ${AUTH_ADMIN_USERNAME:-admin}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-coffee_admin_change_me}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
+      AUTH_SESSION_TTL_DAYS: ${AUTH_SESSION_TTL_DAYS:-14}
+      AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      AUTH_REQUIRE_MFA_FOR_MARKETS: ${AUTH_REQUIRE_MFA_FOR_MARKETS:-false}
+      AUTH_ALLOWED_ORIGINS: ${MARKETS_ALLOWED_ORIGINS:-http://localhost:5174,http://localhost:5175,http://localhost:8088,http://localhost:8089,http://127.0.0.1:8089,http://localhost:8090,http://127.0.0.1:8090}
+    healthcheck:
+      test: ["CMD", "/app/auth-server", "-healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auth_net
+      - edge_net

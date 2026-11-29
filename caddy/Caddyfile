@@ -1,0 +1,234 @@
+{
+	# Global options
+	admin off
+}
+
+# Optional Cloudflare Origin Certificate snippet (create caddy/tls.d/cloudflare_origin.caddy
+# with `tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key` when using Cloudflare Full Strict)
+(optional_tls) {
+	import /etc/caddy/tls.d/*.caddy
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+(proxy_auth) {
+	reverse_proxy auth-service:8082 {
+		transport http {
+			dial_timeout 10s
+			read_timeout 15s
+			write_timeout 15s
+		}
+	}
+}
+
+# ============================================================
+# Module 1: Coffee Telemetry Platform (kept untouched)
+# ============================================================
+{$SITE_ADDRESS::80} {
+	import optional_tls
+	import security_headers
+	import /etc/caddy/auth.d/*.caddy
+
+	# Allow large HD brewing video uploads (up to 512MB)
+	request_body {
+		max_size 512MB
+	}
+
+	encode zstd gzip
+
+	# Unified .momology.xyz SSO endpoints for Coffee login/logout (/api/sso/* -> /api/*)
+	handle /api/sso/* {
+		uri replace /api/sso /api 1
+		import proxy_auth
+	}
+
+	# AI Utility Gateway (/api/ai/* -> ai-gateway:8085, SSE streaming enabled)
+	handle /api/ai/* {
+		reverse_proxy ai-gateway:8085 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				read_timeout 180s
+				write_timeout 180s
+				response_header_timeout 180s
+			}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy coffee-backend-go:8080 {
+			flush_interval -1
+			transport http {
+				dial_timeout 15s
+				read_timeout 10m
+				write_timeout 10m
+				response_header_timeout 10m
+			}
+		}
+	}
+
+	handle {
+		root * /srv/www/coffee
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# ============================================================
+# Module 2: Market Telemetry Platform (markets.momology.xyz)
+# ============================================================
+{$MARKETS_SITE_ADDRESS::8081} {
+	import optional_tls
+	import security_headers
+
+	# Tight Content-Security-Policy for trading telemetry terminal
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self';"
+
+	request_body {
+		max_size 1MB
+	}
+
+	encode zstd gzip
+
+	# Dedicated Momology Auth & RBAC service (decoupled from Markets backend)
+	handle /api/v1/auth/* {
+		import proxy_auth
+	}
+	handle /api/v1/users* {
+		import proxy_auth
+	}
+	handle /api/v1/audit {
+		import proxy_auth
+	}
+
+	# AI Utility Gateway (/api/ai/* -> ai-gateway:8085, SSE streaming enabled)
+	handle /api/ai/* {
+		reverse_proxy ai-gateway:8085 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				read_timeout 180s
+				write_timeout 180s
+				response_header_timeout 180s
+			}
+		}
+	}
+
+	# REST + WebSocket (/api/v1/ws) -> markets-backend-go on segmented edge_net
+	handle /api/* {
+		reverse_proxy markets-backend-go:8081 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	handle {
+		root * /srv/www/markets
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# ============================================================
+# Module 0: Homepage Hub (root domain)
+# ============================================================
+{$HOME_WWW_ADDRESS::8083} {
+	import optional_tls
+	import security_headers
+	redir {$HOME_CANONICAL_URL:http://localhost:8090}{uri} permanent
+}
+
+{$HOME_SITE_ADDRESS::8082} {
+	import optional_tls
+	import security_headers
+
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'self';"
+
+	request_body {
+		max_size 256KB
+	}
+
+	encode zstd gzip
+
+	# Dedicated Momology Auth & RBAC service (backwards-compatible /api/markets/v1/{auth,users,audit} routes)
+	handle /api/markets/v1/auth/* {
+		uri replace /api/markets /api 1
+		import proxy_auth
+	}
+	handle /api/markets/v1/users* {
+		uri replace /api/markets /api 1
+		import proxy_auth
+	}
+	handle /api/markets/v1/audit {
+		uri replace /api/markets /api 1
+		import proxy_auth
+	}
+
+	# Clean first-class Auth alias (/api/auth/* -> /api/v1/auth/*)
+	handle /api/auth/* {
+		uri replace /api/auth /api/v1/auth 1
+		import proxy_auth
+	}
+
+	# AI Utility Gateway (/api/ai/* -> ai-gateway:8085, SSE streaming enabled)
+	handle /api/ai/* {
+		reverse_proxy ai-gateway:8085 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				read_timeout 180s
+				write_timeout 180s
+				response_header_timeout 180s
+			}
+		}
+	}
+
+	# Markets live snapshots & WebSocket (/api/markets/* -> /api/*)
+	handle /api/markets/* {
+		uri replace /api/markets /api 1
+		reverse_proxy markets-backend-go:8081 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	# Read-only Coffee telemetry snapshots (/api/coffee/* -> /api/*)
+	@coffee_non_readonly {
+		path /api/coffee/*
+		not method GET HEAD OPTIONS
+	}
+	respond @coffee_non_readonly 405
+
+	handle /api/coffee/* {
+		uri replace /api/coffee /api 1
+		reverse_proxy coffee-backend-go:8080 {
+			transport http {
+				dial_timeout 10s
+				read_timeout 15s
+				write_timeout 15s
+			}
+		}
+	}
+
+	handle {
+		root * /srv/www/home
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,47 @@
+# Root orchestrator for the entire Personal Server platform.
+# Add future modules under `include:` and register their routes in `caddy/Caddyfile`.
+include:
+  - ./compose.infra.yaml
+  - ./auth-service/compose.yaml
+  - ./coffee-telemetry-platform/compose.yaml
+  - ./market-telemetry-platform/compose.yaml
+  - ./ai-gateway/compose.yaml
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      coffee-backend-go:
+        condition: service_healthy
+      markets-backend-go:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      MARKETS_SITE_ADDRESS: ${MARKETS_SITE_ADDRESS:-:8081}
+      HOME_SITE_ADDRESS: ${HOME_SITE_ADDRESS:-:8082}
+      HOME_WWW_ADDRESS: ${HOME_WWW_ADDRESS:-:8083}
+      HOME_CANONICAL_URL: ${HOME_CANONICAL_URL:-http://localhost:8090}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${MARKETS_HTTP_PORT:-8089}:8081"
+      - "${HOME_HTTP_PORT:-8090}:8082"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/auth.d:/etc/caddy/auth.d:ro
+      - ./caddy/tls.d:/etc/caddy/tls.d:ro
+      - ./caddy/certs:/etc/caddy/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - internal
+      - edge_net
+
+volumes:
+  caddy_data:
+  caddy_config:

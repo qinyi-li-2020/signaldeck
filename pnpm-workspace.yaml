@@ -1,0 +1,6 @@
+packages:
+  - 'homepage/frontend-react'
+  - 'coffee-telemetry-platform/frontend-react'
+  - 'market-telemetry-platform/frontend-react'
+  - 'ai-gateway'
+  - 'packages/*'

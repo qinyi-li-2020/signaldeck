@@ -1,0 +1,65 @@
+# Module 1: Coffee Telemetry Platform services
+# Included by root `../docker-compose.yml`, or runnable standalone for backend-only local dev.
+include:
+  - ../compose.infra.yaml
+
+services:
+  coffee-cv-worker:
+    build:
+      context: ./cv-worker-py
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      CV_LOG_LEVEL: ${COFFEE_CV_LOG_LEVEL:-INFO}
+      VIDEO_STORAGE_DIR: /data/videos
+    volumes:
+      - ../data/coffee/videos:/data/videos
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      internal:
+        aliases:
+          - cv-worker
+
+  coffee-backend-go:
+    build:
+      context: ./backend-go
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      coffee-cv-worker:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PORT: ${COFFEE_BACKEND_PORT:-8080}
+      DATABASE_URL: ${COFFEE_DATABASE_URL:-postgres://coffee:coffee_dev_password_change_me@postgres:5432/coffee_telemetry?sslmode=disable}
+      AUTH_DB_HOST: postgres
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-momology_auth}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_app}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_dev_password_change_me}
+      VIDEO_STORAGE_DIR: ${COFFEE_VIDEO_STORAGE_DIR:-/data/videos}
+      MAX_UPLOAD_MB: ${COFFEE_MAX_UPLOAD_MB:-500}
+      WORKER_CONCURRENCY: ${COFFEE_WORKER_CONCURRENCY:-2}
+      QUEUE_BUFFER_SIZE: ${COFFEE_QUEUE_BUFFER_SIZE:-128}
+      SAMPLE_INTERVAL_MS: ${COFFEE_SAMPLE_INTERVAL_MS:-200}
+      CV_SERVICE_URL: ${COFFEE_CV_SERVICE_URL:-http://coffee-cv-worker:8000}
+      CV_HTTP_TIMEOUT_SEC: ${COFFEE_CV_HTTP_TIMEOUT_SEC:-600}
+      AUTH_ADMIN_USERNAME: ${AUTH_ADMIN_USERNAME:-admin}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-coffee_admin_change_me}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_SESSION_TTL_DAYS: ${AUTH_SESSION_TTL_DAYS:-30}
+    volumes:
+      - ../data/coffee/videos:/data/videos
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal

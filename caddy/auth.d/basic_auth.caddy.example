@@ -1,0 +1,25 @@
+# ============================================================
+# Caddy HTTP Basic Auth Gate (Optional Drop-In)
+#
+# To enable on your VPS (or locally):
+#   1. Generate a bcrypt hash:
+#        docker compose exec caddy caddy hash-password
+#   2. Copy this file to `caddy/auth.d/basic_auth.caddy` (gitignored)
+#      and replace <username> and <bcrypt-hash> below.
+#   3. Restart Caddy to apply:
+#        docker compose restart caddy
+# ============================================================
+
+# Option A (Recommended): Protect the entire site (UI, API, and videos)
+basic_auth {
+	<username> <bcrypt-hash>
+}
+
+# Option B (Alternative — comment out Option A above if using this):
+# Allow public read-only viewing of curves, require password only for uploads/edits/deletes
+# @writes {
+# 	method POST PATCH PUT DELETE
+# }
+# basic_auth @writes {
+# 	<username> <bcrypt-hash>
+# }

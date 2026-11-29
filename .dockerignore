@@ -1,0 +1,13 @@
+.git
+.env
+caddy/auth.d/*.caddy
+data
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/debug_frames
+*.mp4
+*.mov
+*.mkv
+*.avi

@@ -1,0 +1,21 @@
+{
+  "name": "personal-server",
+  "private": true,
+  "scripts": {
+    "dev:home": "pnpm --filter momology-homepage-frontend run dev",
+    "build:home": "pnpm --filter momology-homepage-frontend run build",
+    "dev:coffee": "pnpm --filter coffee-telemetry-frontend run dev",
+    "build:coffee": "pnpm --filter coffee-telemetry-frontend run build",
+    "dev:markets": "pnpm --filter market-telemetry-frontend run dev",
+    "build:markets": "pnpm --filter market-telemetry-frontend run build",
+    "dev:ai": "pnpm --filter momology-ai-gateway run dev",
+    "build:ai": "pnpm --filter momology-ai-gateway run build",
+    "test:ai": "pnpm --filter momology-ai-gateway run test",
+    "build:all": "pnpm -r run build"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
