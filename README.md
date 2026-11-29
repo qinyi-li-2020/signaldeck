@@ -87,3 +87,9 @@ conda env create -f environment.yml
 conda activate coffee-cv
 pytest -v
 ```
+
+---
+
+## License
+
+Licensed under the [MIT License](./LICENSE).

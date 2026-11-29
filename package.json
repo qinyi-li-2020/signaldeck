@@ -1,6 +1,7 @@
 {
   "name": "personal-server",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev:home": "pnpm --filter momology-homepage-frontend run dev",
     "build:home": "pnpm --filter momology-homepage-frontend run build",
